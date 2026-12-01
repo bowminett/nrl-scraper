@@ -8,6 +8,7 @@ from selenium.webdriver.support import expected_conditions as EC
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from config import WAIT_TIMEOUT, OUTPUT_DIR, TEAM_STAT_DEFAULTS, TEAM_STAT_SHOTS
+from scrapers.url_helpers import build_match_url
 
 
 class TeamScraper:
@@ -30,9 +31,10 @@ class TeamScraper:
         away_team: str,
         round_num: str,
         year: str,
+        round_slug: str | None = None,
     ) -> pd.DataFrame:
         """Scrape team stats for both teams. Returns DataFrame and saves CSV."""
-        url = f"https://www.nrl.com/draw/nrl-premiership/{year}/round-{round_num}/{home_team.lower().replace(' ', '-')}-v-{away_team.lower().replace(' ', '-')}/"
+        url = build_match_url(home_team, away_team, round_num, year, round_slug)
         print(f"  Scraping team stats: {home_team} vs {away_team} | Round {round_num} {year}...")
         self.driver.get(url)
 

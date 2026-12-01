@@ -14,9 +14,10 @@
 from scrapers.driver import get_driver
 from scrapers.match_scraper import MatchScraper
 from scrapers.team_scraper import TeamScraper
-from config import HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR, HEADLESS
+from config import HOME_TEAM, AWAY_TEAM, ROUND_NUM, ROUND_SLUG, YEAR, HEADLESS
 import time
 from scrapers.draw_2026 import *
+import scrapers.draw_2025 as draw_2025
 
 
 
@@ -28,7 +29,7 @@ def scrape_player_single():
     driver = get_driver(headless=HEADLESS)
     try:
         scraper = MatchScraper(driver)
-        scraper.scrape(HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR)
+        scraper.scrape(HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR, round_slug=ROUND_SLUG)
     finally:
         driver.quit()
 
@@ -39,10 +40,12 @@ def scrape_player_multiple(fixtures: list):
     driver = get_driver(headless=HEADLESS)
     scraper = MatchScraper(driver)
     try:
-        for i, (home, away, round_num, year) in enumerate(fixtures):
+        for i, fixture in enumerate(fixtures):
+            home, away, round_num, year, *slug = fixture
+            round_slug = slug[0] if slug else None
             print(f"\n[{i+1}/{len(fixtures)}] {home} vs {away} | Round {round_num} {year}")
             try:
-                scraper.scrape(home, away, round_num, year)
+                scraper.scrape(home, away, round_num, year, round_slug=round_slug)
             except Exception as e:
                 print(f"  [ERROR] Skipping — {e}")
             time.sleep(1.5)
@@ -59,7 +62,7 @@ def scrape_team_single():
     driver = get_driver(headless=HEADLESS)
     try:
         scraper = TeamScraper(driver)
-        scraper.scrape(HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR)
+        scraper.scrape(HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR, round_slug=ROUND_SLUG)
     finally:
         driver.quit()
 
@@ -70,10 +73,12 @@ def scrape_team_multiple(fixtures: list):
     driver = get_driver(headless=HEADLESS)
     scraper = TeamScraper(driver)
     try:
-        for i, (home, away, round_num, year) in enumerate(fixtures):
+        for i, fixture in enumerate(fixtures):
+            home, away, round_num, year, *slug = fixture
+            round_slug = slug[0] if slug else None
             print(f"\n[{i+1}/{len(fixtures)}] {home} vs {away} | Round {round_num} {year}")
             try:
-                scraper.scrape(home, away, round_num, year)
+                scraper.scrape(home, away, round_num, year, round_slug=round_slug)
             except Exception as e:
                 print(f"  [ERROR] Skipping — {e}")
             time.sleep(1.5)
@@ -89,8 +94,12 @@ def scrape_all_single():
     print(f"\nFull scrape: {HOME_TEAM} vs {AWAY_TEAM} | Round {ROUND_NUM} {YEAR}")
     driver = get_driver(headless=HEADLESS)
     try:
-        MatchScraper(driver).scrape(HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR)
-        TeamScraper(driver).scrape(HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR)
+        MatchScraper(driver).scrape(
+            HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR, round_slug=ROUND_SLUG
+        )
+        TeamScraper(driver).scrape(
+            HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR, round_slug=ROUND_SLUG
+        )
     finally:
         driver.quit()
 
@@ -102,11 +111,17 @@ def scrape_all_multiple(fixtures: list):
     match_scraper = MatchScraper(driver)
     team_scraper = TeamScraper(driver)
     try:
-        for i, (home, away, round_num, year) in enumerate(fixtures):
+        for i, fixture in enumerate(fixtures):
+            home, away, round_num, year, *slug = fixture
+            round_slug = slug[0] if slug else None
             print(f"\n[{i+1}/{len(fixtures)}] {home} vs {away} | Round {round_num} {year}")
             try:
-                match_scraper.scrape(home, away, round_num, year)
-                team_scraper.scrape(home, away, round_num, year)
+                match_scraper.scrape(
+                    home, away, round_num, year, round_slug=round_slug
+                )
+                team_scraper.scrape(
+                    home, away, round_num, year, round_slug=round_slug
+                )
             except Exception as e:
                 print(f"  [ERROR] Skipping — {e}")
             time.sleep(1.5)
@@ -130,4 +145,5 @@ def scrape_all_multiple(fixtures: list):
 #   scrape_all_multiple(ROUND_21)     one round, both
 
 if __name__ == "__main__":
-    scrape_all_multiple(ROUND_23)
+    scrape_all_multiple(draw_2025.ALL_FIXTURES)  # full season, both player and team stats
+# full season, both player and team stats

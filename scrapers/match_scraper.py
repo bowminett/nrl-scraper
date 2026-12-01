@@ -8,6 +8,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
 from config import STAT_HEADERS, OUTPUT_DIR, WAIT_TIMEOUT
+from scrapers.url_helpers import build_match_url
 
 
 class MatchScraper:
@@ -29,12 +30,13 @@ class MatchScraper:
         away_team: str,
         round_num: str,
         year: str,
+        round_slug: str | None = None,
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
         """
         Scrape one match. Returns (df_home, df_away).
         Also saves both CSVs to OUTPUT_DIR.
         """
-        url = self._build_url(home_team, away_team, round_num, year)
+        url = self._build_url(home_team, away_team, round_num, year, round_slug)
         print(f"  Navigating to: {url}")
         self.driver.get(url)
 
@@ -51,13 +53,8 @@ class MatchScraper:
 
     # ── Private methods ───────────────────────────────────────────────────────
 
-    def _build_url(self, home_team, away_team, round_num, year) -> str:
-        home_slug = home_team.lower().replace(" ", "-")
-        away_slug = away_team.lower().replace(" ", "-")
-        return (
-            f"https://www.nrl.com/draw/nrl-premiership/{year}/"
-            f"round-{round_num}/{home_slug}-v-{away_slug}/"
-        )
+    def _build_url(self, home_team, away_team, round_num, year, round_slug=None) -> str:
+        return build_match_url(home_team, away_team, round_num, year, round_slug)
 
     def _click_player_stats_tab(self):
         """Click the Player Stats tab on the match centre page."""

@@ -2,9 +2,12 @@
 # ── The only file you need to edit ───────────────────────────────────────────
 
 # Match details
-HOME_TEAM = "Panthers"
-AWAY_TEAM = "Broncos"
-ROUND_NUM = "20"
+HOME_TEAM = "Dolphins"
+AWAY_TEAM = "Roosters"
+ROUND_NUM = "30"
+# Optional NRL draw path segment for finals (e.g. "finals-week-1" or "grand-final").
+# Leave as None for regular-season rounds, which use "round-{ROUND_NUM}".
+ROUND_SLUG = "finals-week-3"
 YEAR = "2026"
 
 # Scraper settings

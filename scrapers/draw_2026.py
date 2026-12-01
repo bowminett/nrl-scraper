@@ -282,3 +282,37 @@ ROUND_27 = [
     ("Dragons", "Eels", "27", "2026"),
     ("Panthers", "Wests Tigers", "27", "2026"),
 ]
+
+FINALS_WEEK_1 = [
+    ("Rabbitohs", "Knights", "28", "2026", "finals-week-1"),
+    ("Warriors", "Titans", "28", "2026", "finals-week-1"),
+    ("Sharks", "Cowboys", "28", "2026", "finals-week-1"),
+    ("Panthers", "Roosters", "28", "2026", "finals-week-1"),
+]
+
+FINALS_WEEK_2 = [
+    ("Roosters", "Sharks", "29", "2026", "finals-week-2"),
+    ("Warriors", "Knights", "29", "2026", "finals-week-2")
+]
+
+FINALS_WEEK_3 = [
+    ("Dolphins", "Roosters", "30", "2026", "finals-week-3"),
+    ("Panthers", "Knights", "30", "2026", "finals-week-3")
+]
+
+GRAND_FINAL = [
+    ("Roosters", "Knights", "31", "2026", "grand-final")
+]
+
+
+# Combine every numbered round and finals fixture for full-season scraping.
+ALL_FIXTURES = []
+_ROUND_LISTS = sorted(
+    (name for name in globals() if name.startswith("ROUND_") and name[6:].isdigit()),
+    key=lambda name: int(name[6:]),
+)
+for round_name in _ROUND_LISTS:
+    ALL_FIXTURES.extend(globals()[round_name])
+
+for finals_name in ("FINALS_WEEK_1", "FINALS_WEEK_2", "FINALS_WEEK_3", "GRAND_FINAL"):
+    ALL_FIXTURES.extend(globals()[finals_name])
