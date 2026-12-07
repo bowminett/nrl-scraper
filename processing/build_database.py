@@ -15,71 +15,80 @@ import sys
 PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from config import YEAR
 from processing.clean_team_data import clean_team_stats
 from processing.clean_player_data import clean_player_stats
 
 DB_PATH = PROJECT_ROOT / "nrl.db"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 
-# ── Only thing you need to change ────────────────────────────────────────────
-BUILD_YEAR = 2026
+# ── Seasons to include in the database ──────────────────────────────────────
+BUILD_YEARS = [2025, 2026]
 
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def build_database(year: int):
-    print(f"Building database → {DB_PATH}\n")
+def build_database(years: list[int]):
+    print(f"Building database -> {DB_PATH}\n")
     conn = sqlite3.connect(DB_PATH)
 
     # ── Player stats ──────────────────────────────────────────────────
-    player_path = PROCESSED_DIR / f"player_stats_{year}.csv"
-    if player_path.exists():
-        print(f"Loading player stats...")
+    player_frames = []
+    for year in years:
+        player_path = PROCESSED_DIR / f"player_stats_{year}.csv"
+        if not player_path.exists():
+            print(f"[WARN] Not found: {player_path}")
+            continue
+
+        print(f"Loading player stats for {year}...")
         df = pd.read_csv(player_path)
         print(f"  Raw: {len(df)} rows, {len(df.columns)} columns")
-
         df = clean_player_stats(df)
         print(f"  Cleaned: {len(df)} rows, {len(df.columns)} columns")
+        player_frames.append(df)
 
-        # Check for nulls after cleaning
+    if player_frames:
+        df = pd.concat(player_frames, ignore_index=True, sort=False)
         nulls = df.isnull().sum()
         nulls = nulls[nulls > 0]
         if not nulls.empty:
             print(f"  [WARN] Nulls remaining: {nulls.to_dict()}")
 
         df.to_sql("player_stats", conn, if_exists="replace", index=False)
-        print(f"  Loaded to database ✓")
+        print("  Loaded to database [OK]")
+        print(f"  Seasons: {sorted(df['Year'].unique().tolist())}")
         print(f"  Players: {df['Player'].nunique()}")
         print(f"  Rounds:  {sorted(df['Round'].unique().astype(int).tolist())}")
         print(f"  Teams:   {df['Team'].nunique()}")
-    else:
-        print(f"[WARN] Not found: {player_path}")
 
     print()
 
     # ── Team stats ────────────────────────────────────────────────────
-    team_path = PROCESSED_DIR / f"team_stats_{year}.csv"
-    if team_path.exists():
-        print(f"Loading team stats...")
+    team_frames = []
+    for year in years:
+        team_path = PROCESSED_DIR / f"team_stats_{year}.csv"
+        if not team_path.exists():
+            print(f"[WARN] Not found: {team_path}")
+            continue
+
+        print(f"Loading team stats for {year}...")
         df = pd.read_csv(team_path)
         print(f"  Raw: {len(df)} rows, {len(df.columns)} columns")
-
         df = clean_team_stats(df)
         print(f"  Cleaned: {len(df)} rows, {len(df.columns)} columns")
+        team_frames.append(df)
 
-        # Check for nulls after cleaning
+    if team_frames:
+        df = pd.concat(team_frames, ignore_index=True, sort=False)
         nulls = df.isnull().sum()
         nulls = nulls[nulls > 0]
         if not nulls.empty:
             print(f"  [WARN] Nulls remaining: {nulls.to_dict()}")
 
         df.to_sql("team_stats", conn, if_exists="replace", index=False)
-        print(f"  Loaded to database ✓")
+        print("  Loaded to database [OK]")
+        print(f"  Seasons: {sorted(df['Year'].unique().tolist())}")
         print(f"  Rounds: {sorted(df['Round'].unique().astype(int).tolist())}")
         print(f"  Teams:  {df['Team'].nunique()}")
-    else:
-        print(f"[WARN] Not found: {team_path}")
 
     # ── Verify tables ─────────────────────────────────────────────────
     print(f"\n{'='*45}")
@@ -91,8 +100,8 @@ def build_database(year: int):
         print(f"  {table}: {count} rows")
 
     conn.close()
-    print(f"\nDone → {DB_PATH}")
+    print(f"\nDone -> {DB_PATH}")
 
 
 if __name__ == "__main__":
-    build_database(BUILD_YEAR)
+    build_database(BUILD_YEARS)

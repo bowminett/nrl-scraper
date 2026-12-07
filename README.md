@@ -55,6 +55,11 @@ ROUND_NUM = "20"
 YEAR = "2026"
 ```
 
+For a single match with an unusual URL, paste the complete match URL into
+`MATCH_URL` in `config.py`. Both player and team scrapers will use it when
+running a single-match mode. Leave it as `None` to build the URL from the
+configured teams, round, and year.
+
 Choose a mode at the bottom of `run.py` and run:
 ```bash
 python run.py
@@ -94,6 +99,19 @@ This produces two files in `data/processed/`:
 - `team_stats_2026.csv` — one row per team per match
 
 Both files can be joined on `Year`, `Round`, `Team`, and `Opponent` for combined analysis.
+
+### Building the Database
+
+After producing the processed CSVs for each season, run:
+
+```bash
+python processing/build_database.py
+```
+
+By default, this loads `player_stats_2025.csv`, `player_stats_2026.csv`,
+`team_stats_2025.csv`, and `team_stats_2026.csv` into the `player_stats` and
+`team_stats` tables in `nrl.db`. Update `BUILD_YEARS` in
+`processing/build_database.py` to change which seasons are included.
 
 ## Output
 

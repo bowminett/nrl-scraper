@@ -14,7 +14,7 @@
 from scrapers.driver import get_driver
 from scrapers.match_scraper import MatchScraper
 from scrapers.team_scraper import TeamScraper
-from config import HOME_TEAM, AWAY_TEAM, ROUND_NUM, ROUND_SLUG, YEAR, HEADLESS
+from config import HOME_TEAM, AWAY_TEAM, ROUND_NUM, ROUND_SLUG, YEAR, HEADLESS, MATCH_URL
 import time
 from scrapers.draw_2026 import *
 import scrapers.draw_2025 as draw_2025
@@ -29,7 +29,10 @@ def scrape_player_single():
     driver = get_driver(headless=HEADLESS)
     try:
         scraper = MatchScraper(driver)
-        scraper.scrape(HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR, round_slug=ROUND_SLUG)
+        scraper.scrape(
+            HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR,
+            round_slug=ROUND_SLUG, match_url=MATCH_URL,
+        )
     finally:
         driver.quit()
 
@@ -62,7 +65,10 @@ def scrape_team_single():
     driver = get_driver(headless=HEADLESS)
     try:
         scraper = TeamScraper(driver)
-        scraper.scrape(HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR, round_slug=ROUND_SLUG)
+        scraper.scrape(
+            HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR,
+            round_slug=ROUND_SLUG, match_url=MATCH_URL,
+        )
     finally:
         driver.quit()
 
@@ -95,10 +101,12 @@ def scrape_all_single():
     driver = get_driver(headless=HEADLESS)
     try:
         MatchScraper(driver).scrape(
-            HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR, round_slug=ROUND_SLUG
+            HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR,
+            round_slug=ROUND_SLUG, match_url=MATCH_URL,
         )
         TeamScraper(driver).scrape(
-            HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR, round_slug=ROUND_SLUG
+            HOME_TEAM, AWAY_TEAM, ROUND_NUM, YEAR,
+            round_slug=ROUND_SLUG, match_url=MATCH_URL,
         )
     finally:
         driver.quit()
@@ -145,5 +153,5 @@ def scrape_all_multiple(fixtures: list):
 #   scrape_all_multiple(ROUND_21)     one round, both
 
 if __name__ == "__main__":
-    scrape_all_multiple(draw_2025.ALL_FIXTURES)  # full season, both player and team stats
+    scrape_all_multiple(draw_2025.FINALS_WEEK_1 + draw_2025.FINALS_WEEK_2 + draw_2025.FINALS_WEEK_3 + draw_2025.GRAND_FINAL)  # full season, both player and team stats
 # full season, both player and team stats

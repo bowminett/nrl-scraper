@@ -32,9 +32,12 @@ class TeamScraper:
         round_num: str,
         year: str,
         round_slug: str | None = None,
+        match_url: str | None = None,
     ) -> pd.DataFrame:
         """Scrape team stats for both teams. Returns DataFrame and saves CSV."""
-        url = build_match_url(home_team, away_team, round_num, year, round_slug)
+        url = match_url or build_match_url(
+            home_team, away_team, round_num, year, round_slug
+        )
         print(f"  Scraping team stats: {home_team} vs {away_team} | Round {round_num} {year}...")
         self.driver.get(url)
 

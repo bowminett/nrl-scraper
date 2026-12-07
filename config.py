@@ -2,13 +2,16 @@
 # ── The only file you need to edit ───────────────────────────────────────────
 
 # Match details
-HOME_TEAM = "Dolphins"
-AWAY_TEAM = "Roosters"
-ROUND_NUM = "30"
+HOME_TEAM = "Roosters"
+AWAY_TEAM = "Knights"
+ROUND_NUM = "31"
 # Optional NRL draw path segment for finals (e.g. "finals-week-1" or "grand-final").
 # Leave as None for regular-season rounds, which use "round-{ROUND_NUM}".
-ROUND_SLUG = "finals-week-3"
+ROUND_SLUG = None
 YEAR = "2026"
+# Optional full match URL for single-match scrapes. Leave as None to build it
+# from the team, round, and year settings above.
+MATCH_URL = "https://www.nrl.com/draw/nrl-premiership/2026/grand-final/game-1/"
 
 # Scraper settings
 HEADLESS = True         # True = browser runs in background, False = visible window

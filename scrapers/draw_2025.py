@@ -283,6 +283,28 @@ ROUND_27 = [
     ("Eels", "Knights", "27", "2025"),
 ]
 
+FINALS_WEEK_1 = [
+    ("Storm", "Bulldogs", "28", "2025", "finals-week-1"),
+    ("Warriors", "Panthers", "28", "2025", "finals-week-1"),
+    ("Sharks", "Roosters", "28", "2025", "finals-week-1"),
+    ("Raiders", "Broncos", "28", "2025", "finals-week-1"),
+]
+
+FINALS_WEEK_2 = [
+    ("Raiders", "Sharks", "29", "2025", "finals-week-2"),
+    ("Bulldogs", "Panthers", "29", "2025", "finals-week-2")
+]
+
+FINALS_WEEK_3 = [
+    ("Storm", "Sharks", "30", "2025", "finals-week-3"),
+    ("Broncos", "Panthers", "30", "2025", "finals-week-3")
+]
+
+GRAND_FINAL = [
+    ("Storm", "Broncos", "31", "2025", "grand-final")
+]
+
+
 
 # Combine every numbered round into one list for full-season scraping.
 ALL_FIXTURES = []

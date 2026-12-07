@@ -19,7 +19,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from config import YEAR, OUTPUT_DIR
 
 # ── Only thing you need to change ────────────────────────────────────────────
-COMBINE_YEAR = 2026
+COMBINE_YEAR = 2025
 
 # ─────────────────────────────────────────────────────────────────────────────
 
