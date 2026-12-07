@@ -31,12 +31,15 @@ class MatchScraper:
         round_num: str,
         year: str,
         round_slug: str | None = None,
+        match_url: str | None = None,
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
         """
         Scrape one match. Returns (df_home, df_away).
         Also saves both CSVs to OUTPUT_DIR.
         """
-        url = self._build_url(home_team, away_team, round_num, year, round_slug)
+        url = match_url or self._build_url(
+            home_team, away_team, round_num, year, round_slug
+        )
         print(f"  Navigating to: {url}")
         self.driver.get(url)
 
