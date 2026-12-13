@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from scrapers.match_scraper import parse_row, find_player_id
 from scrapers.draw_fetch import fixtures_from_round
+from scrapers.url_helpers import match_stage
 
 ROSTER = [
     {"firstName": "Kalani", "lastName": "Leuluai-Going", "number": 15, "playerId": 504144},
@@ -77,6 +78,29 @@ class DrawTests(unittest.TestCase):
             "homeTeam": {"nickName": "Storm"}, "awayTeam": {"nickName": "Broncos"}}]}
         self.assertEqual(fixtures_from_round(data, 2025, 31)[0][4], "grand-final")
 
+
+
+class MatchStageTests(unittest.TestCase):
+    def test_regular_rounds(self):
+        self.assertEqual(match_stage(None), "regular")
+        self.assertEqual(match_stage(None, "Round 5"), "regular")
+        self.assertEqual(match_stage("round-12"), "regular")
+
+    def test_finals_from_page_title(self):
+        # Same names whatever the round number (GF was round 30 in 2017, 24 in 2020)
+        self.assertEqual(match_stage(None, "Finals Week 1"), "finals-week-1")
+        self.assertEqual(match_stage(None, "Grand Final"), "grand-final")
+
+    def test_finals_from_draw_slug(self):
+        self.assertEqual(match_stage("finals-week-3"), "finals-week-3")
+        self.assertEqual(match_stage("grand-final"), "grand-final")
+
+    def test_page_title_wins_over_slug(self):
+        self.assertEqual(match_stage("round-30", "Grand Final"), "grand-final")
+
+    def test_parse_row_carries_stage(self):
+        row = parse_row(["Player"], ["Kalani Going"], None, {**META, "Stage": "grand-final"}, [])
+        self.assertEqual(row["Stage"], "grand-final")
 
 if __name__ == "__main__":
     unittest.main()

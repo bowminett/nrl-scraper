@@ -86,7 +86,7 @@ def clean_team_stats(df: pd.DataFrame) -> pd.DataFrame:
         ).fillna(0)
 
     # ── Remaining object columns → numeric ────────────────────────────
-    meta_cols = ["Team", "Opponent", "Is_Home", "Result", "RESULT"]
+    meta_cols = ["Stage", "Team", "Opponent", "Is_Home", "Result", "RESULT"]
     for col in df.columns:
         if col not in meta_cols and df[col].dtype == "object":
             df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)

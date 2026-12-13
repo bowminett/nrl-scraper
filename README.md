@@ -156,11 +156,12 @@ processed CSVs for 2017–2026 into the `player_stats` and `team_stats` tables i
 ### Player Stats
 Saved to `data/raw/{year}/round_{round}/player_stats/` — one CSV per team per match.
 
-Each CSV contains one row per player with 66 columns:
+Each CSV contains one row per player with 67 columns:
 
 | Column | Description |
 |---|---|
 | Year, Round, Team, Opponent, Player | Match and player metadata |
+| Stage | `regular`, `finals-week-1`, `finals-week-2`, `finals-week-3` or `grand-final` (also in team stats) |
 | Player ID | nrl.com's numeric player id (see below) — **use this to identify a player** |
 | Player URL | The player's profile link from the stats table (often a club website); blank for retired players |
 | Match ID | nrl.com's numeric match id |
@@ -177,6 +178,17 @@ rather than shifting every later value into the wrong column.
 
 Note: `Total Points` is the column nrl.com shows under **Fantasy**, i.e.
 fantasy points, not match points (`Points` is match points).
+
+#### Finding finals: use `Stage`, not `Round`
+
+Finals are numbered after however many regular rounds that season had, so
+the grand final was round 30 in 2017, round 24 in 2020 (COVID) and round 31
+in 2025. `Stage` comes from nrl.com's round name ("Grand Final"), which is the
+same every year:
+
+```sql
+SELECT DISTINCT Player FROM player_stats WHERE Stage = 'grand-final' AND Year = 2017;
+```
 
 #### Identifying players: use `Player ID`
 

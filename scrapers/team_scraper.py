@@ -8,7 +8,7 @@ from selenium.webdriver.support import expected_conditions as EC
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from config import WAIT_TIMEOUT, OUTPUT_DIR, TEAM_STAT_DEFAULTS, TEAM_STAT_SHOTS
-from scrapers.url_helpers import build_match_url
+from scrapers.url_helpers import build_match_url, match_stage
 
 
 class TeamScraper:
@@ -41,12 +41,13 @@ class TeamScraper:
         print(f"  Scraping team stats: {home_team} vs {away_team} | Round {round_num} {year}...")
         self.driver.get(url)
 
+        stage = match_stage(round_slug)
         stats_home = {
-            "Year": year, "Round": round_num,
+            "Year": year, "Round": round_num, "Stage": stage,
             "Team": home_team, "Opponent": away_team, "Is_Home": True,
         }
         stats_away = {
-            "Year": year, "Round": round_num,
+            "Year": year, "Round": round_num, "Stage": stage,
             "Team": away_team, "Opponent": home_team, "Is_Home": False,
         }
 

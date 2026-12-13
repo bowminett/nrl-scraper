@@ -10,10 +10,10 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
 from config import STAT_HEADERS, OUTPUT_DIR, WAIT_TIMEOUT
-from scrapers.url_helpers import build_match_url
+from scrapers.url_helpers import build_match_url, match_stage
 
 # Columns written before the stats, in this order.
-ID_COLUMNS = ["Year", "Round", "Team", "Opponent", "Player", "Player ID", "Player URL", "Match ID"]
+ID_COLUMNS = ["Year", "Round", "Stage", "Team", "Opponent", "Player", "Player ID", "Player URL", "Match ID"]
 
 # Reads one player-stats table in a single browser round trip.
 # Returns the bottom header row (expanded by colspan, so header i lines up
@@ -74,17 +74,18 @@ class MatchScraper:
 
         match = self._read_match_data()
         match_id = match.get("matchId")
+        stage = match_stage(round_slug, match.get("roundTitle"))
 
         self._click_player_stats_tab()
 
         df_home = self._scrape_team(
             home_team, away_team, round_num, year,
-            match_id, match.get("homeTeam", {}).get("players", []),
+            match_id, match.get("homeTeam", {}).get("players", []), stage,
         )
         self._switch_to_away_team(away_team)
         df_away = self._scrape_team(
             away_team, home_team, round_num, year,
-            match_id, match.get("awayTeam", {}).get("players", []),
+            match_id, match.get("awayTeam", {}).get("players", []), stage,
         )
 
         self._save(df_home, home_team, round_num, year)
@@ -144,6 +145,7 @@ class MatchScraper:
         year: str,
         match_id: str | None = None,
         roster: list[dict] | None = None,
+        stage: str = "regular",
     ) -> pd.DataFrame:
         """Extract all player rows for one team."""
         table = self.driver.find_element(
@@ -154,7 +156,7 @@ class MatchScraper:
         headers = data["headers"]
         self._warn_unknown_headers(headers)
 
-        meta = {"Year": year, "Round": round_num, "Team": team,
+        meta = {"Year": year, "Round": round_num, "Stage": stage, "Team": team,
                 "Opponent": opponent, "Match ID": match_id}
         players = []
         for row in data["rows"]:
@@ -214,6 +216,7 @@ def parse_row(
     player = {
         "Year": meta.get("Year"),
         "Round": meta.get("Round"),
+        "Stage": meta.get("Stage", "regular"),
         "Team": meta.get("Team"),
         "Opponent": meta.get("Opponent"),
         "Player": name,

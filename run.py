@@ -185,5 +185,5 @@ def scrape_seasons(years: list[int]):
 #   scrape_seasons(range(2017, 2027))             ten seasons (many hours, see README)
 
 if __name__ == "__main__":
-    scrape_all_multiple(draw_2025.FINALS_WEEK_1 + draw_2025.FINALS_WEEK_2 + draw_2025.FINALS_WEEK_3 + draw_2025.GRAND_FINAL)  # full season, both player and team stats
-# full season, both player and team stats
+    # A couple of seasons per run (~25-30 min each). Change the years and rerun.
+    scrape_seasons([2025, 2026])
