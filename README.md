@@ -9,9 +9,10 @@ nrl-scraper/
 ├── run.py                      ← entry point — only file you run
 ├── config.py                   ← match details and settings — only file you edit
 ├── scrapers/
+│   ├── json_scraper.py         ← player + team stats from nrl.com's match JSON (default)
 │   ├── driver.py               ← Chrome/Selenium setup
-│   ├── match_scraper.py        ← per-player stats scraping
-│   ├── team_scraper.py         ← team-level stats scraping
+│   ├── match_scraper.py        ← per-player stats scraping (Selenium)
+│   ├── team_scraper.py         ← team-level stats scraping (Selenium)
 │   ├── draw_fetch.py           ← reads a season's fixtures from nrl.com
 │   └── draw_2025.py, draw_2026.py  ← older hand-typed fixture lists
 ├── processing/
@@ -19,7 +20,8 @@ nrl-scraper/
 │   ├── clean_*.py              ← type cleaning used by build_database.py
 │   └── build_database.py       ← loads processed CSVs into nrl.db
 ├── tests/
-│   └── test_parsing.py         ← offline tests: python -m unittest discover tests
+│   ├── test_parsing.py         ← offline tests: python -m unittest discover tests
+│   └── test_json_scraper.py
 └── data/
     ├── raw/
     │   └── 2026/
@@ -107,16 +109,38 @@ shape as the hand-typed lists plus the exact match-centre URL, so old team
 slugs never have to be guessed. Only matches that have been played are
 returned. To print a season's draw: `python scrapers/draw_fetch.py 2019`.
 
-To scrape several seasons in one go, call `scrape_seasons(range(2017, 2027))`
-at the bottom of `run.py`.
+To scrape whole seasons, set the years at the bottom of `run.py` and run it:
 
-**How long does it take?** Measured on sample matches: about 3 s for player
-stats and 3 s for team stats per match, plus the 1.5 s pause between
-matches, so about 8 s per match. A season is about 200–215 matches (about
-170 in 2020), so one season takes about 30 minutes and ten seasons
-(about 2,050 matches) take about **4½ hours**. Run with `HEADLESS = True`
-and scrape one or two seasons at a time, so a failure only costs that season.
-Matches that fail are skipped with an `[ERROR]` line, so check the log afterwards.
+```python
+scrape_seasons([2025, 2026])          # JSON scraper (default, no browser)
+scrape_seasons(range(2017, 2027))     # all ten seasons
+scrape_seasons([2025], use_browser=True)  # the Selenium scrapers instead
+```
+
+#### The JSON scraper (default)
+
+Every match-centre page loads its data from the same URL with `data` on the
+end. Open one in a browser to see it:
+<https://www.nrl.com/draw/nrl-premiership/2017/grand-final/storm-v-cowboys/data>
+
+It holds both team lists (with each player's `playerId`), about 60 stats per
+player, the team stats, the scoring summary and the round name.
+`scrapers/json_scraper.py` reads it with `requests` and writes the **same CSVs**
+as the Selenium scrapers (same folders, columns and text formats), so
+`combine.py` and `build_database.py` don't change. The one gap: `Player URL`
+is blank, because only the HTML table has the profile link. Use `Player ID`.
+
+Checked against the Selenium output for 10 matches (2017 grand final, 2020
+round 1, 2025 round 1): all 320 player rows and 896 team-stat values matched
+after cleaning.
+
+**How long does it take?** About 0.7 s per match including a 0.5 s pause
+(`JSON_DELAY` in `config.py`). The 2020 season (169 matches) took under 2
+minutes, so a full season is about 2½ minutes and ten seasons about
+**25 minutes**. Failed matches are skipped and listed at the end of the run.
+
+The Selenium scrapers still work (about 8 s per match, so ten seasons take
+about 4½ hours). They're a fallback if nrl.com ever changes or removes the JSON.
 
 > Checked against the hand-typed `draw_2025.py`: 211 of 213 fixtures matched.
 > The two that differed (Dolphins v Rabbitohs, rounds 1 and 17) had home and
@@ -156,11 +180,12 @@ processed CSVs for 2017–2026 into the `player_stats` and `team_stats` tables i
 ### Player Stats
 Saved to `data/raw/{year}/round_{round}/player_stats/` — one CSV per team per match.
 
-Each CSV contains one row per player with 66 columns:
+Each CSV contains one row per player with 67 columns:
 
 | Column | Description |
 |---|---|
 | Year, Round, Team, Opponent, Player | Match and player metadata |
+| Stage | `regular`, `finals-week-1`, `finals-week-2`, `finals-week-3` or `grand-final` (also in team stats) |
 | Player ID | nrl.com's numeric player id (see below) — **use this to identify a player** |
 | Player URL | The player's profile link from the stats table (often a club website); blank for retired players |
 | Match ID | nrl.com's numeric match id |
@@ -177,6 +202,17 @@ rather than shifting every later value into the wrong column.
 
 Note: `Total Points` is the column nrl.com shows under **Fantasy**, i.e.
 fantasy points, not match points (`Points` is match points).
+
+#### Finding finals: use `Stage`, not `Round`
+
+Finals are numbered after however many regular rounds that season had, so
+the grand final was round 30 in 2017, round 24 in 2020 (COVID) and round 31
+in 2025. `Stage` comes from nrl.com's round name ("Grand Final"), which is the
+same every year:
+
+```sql
+SELECT DISTINCT Player FROM player_stats WHERE Stage = 'grand-final' AND Year = 2017;
+```
 
 #### Identifying players: use `Player ID`
 

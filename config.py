@@ -17,6 +17,7 @@ MATCH_URL = "https://www.nrl.com/draw/nrl-premiership/2026/grand-final/game-1/"
 HEADLESS = True         # True = browser runs in background, False = visible window
 WAIT_TIMEOUT = 10       # seconds to wait for page elements
 DELAY = 1.5             # seconds between requests when scraping multiple games
+JSON_DELAY = 0.5        # seconds between matches with the JSON scraper (no browser)
 
 # Output
 OUTPUT_DIR = "data/raw"

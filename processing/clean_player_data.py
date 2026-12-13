@@ -6,7 +6,7 @@ import pandas as pd
 def clean_player_stats(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
 
-    meta_cols = ["Team", "Opponent", "Player", "Position", "Player URL"]
+    meta_cols = ["Stage", "Team", "Opponent", "Player", "Position", "Player URL"]
     # Whole-number IDs. Int64 (capital I) allows blanks, for rows scraped
     # before these columns existed.
     id_cols = ["Player ID", "Match ID"]

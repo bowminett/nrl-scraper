@@ -8,6 +8,7 @@
 #   scrape_team_multiple()    — multiple matches, team stats
 #   scrape_all_single()       — one match, both player and team stats
 #   scrape_all_multiple()     — multiple matches, both player and team stats
+#   scrape_seasons([2025])    — whole seasons from nrl.com's JSON (no browser, fastest)
 #
 # Change the function call at the bottom to switch modes.
 
@@ -19,6 +20,8 @@ import time
 from scrapers.draw_2026 import *
 import scrapers.draw_2025 as draw_2025
 from scrapers.draw_fetch import fetch_season_draw
+from scrapers.json_scraper import JsonScraper
+from config import JSON_DELAY
 
 
 def _unpack(fixture) -> tuple:
@@ -159,12 +162,44 @@ def scrape_all_multiple(fixtures: list):
 
 # ── Whole seasons, fixtures read from nrl.com ──────────────────────────────
 
-def scrape_seasons(years: list[int]):
-    """Fetch each season's draw from nrl.com, then scrape player + team stats."""
+def scrape_json_multiple(fixtures: list) -> list[tuple]:
+    """
+    Scrape player + team stats for many matches from nrl.com's match JSON.
+    No browser: about 1 second per match. Fixtures need their match URL
+    (fetch_season_draw provides it). Returns the fixtures that failed.
+    """
+    scraper = JsonScraper()
+    failed = []
+    for i, fixture in enumerate(fixtures):
+        home, away, round_num, year, round_slug, match_url = _unpack(fixture)
+        print(f"[{i+1}/{len(fixtures)}] {home} vs {away} | Round {round_num} {year}")
+        try:
+            scraper.scrape(match_url, year, round_num, round_slug)
+        except Exception as e:
+            print(f"  [ERROR] Skipping: {e}")
+            failed.append(fixture)
+        time.sleep(JSON_DELAY)
+    return failed
+
+
+def scrape_seasons(years: list[int], use_browser: bool = False):
+    """
+    Fetch each season's draw from nrl.com, then scrape player + team stats.
+    Uses the JSON scraper unless use_browser=True (the Selenium scrapers).
+    """
+    failed = []
     for year in years:
         fixtures = fetch_season_draw(year)
         print(f"\n=== {year}: {len(fixtures)} played matches ===")
-        scrape_all_multiple(fixtures)
+        if use_browser:
+            scrape_all_multiple(fixtures)
+        else:
+            failed += scrape_json_multiple(fixtures)
+    if failed:
+        print(f"\n{len(failed)} matches failed; rerun them with scrape_json_multiple(...):")
+        for f in failed:
+            print("  ", f)
+    print("\nDone.")
 
 
 # ── Run ───────────────────────────────────────────────────────────────────────
@@ -182,8 +217,9 @@ def scrape_seasons(years: list[int]):
 #   scrape_all_multiple(ROUND_21)     one round, both
 #
 #   scrape_all_multiple(fetch_season_draw(2019))  one season, fixtures from nrl.com
-#   scrape_seasons(range(2017, 2027))             ten seasons (many hours, see README)
+#   scrape_seasons(range(2017, 2027))             ten seasons from JSON (~40 min)
+#   scrape_seasons([2025], use_browser=True)      same, with the Selenium scrapers
 
 if __name__ == "__main__":
-    scrape_all_multiple(draw_2025.FINALS_WEEK_1 + draw_2025.FINALS_WEEK_2 + draw_2025.FINALS_WEEK_3 + draw_2025.GRAND_FINAL)  # full season, both player and team stats
-# full season, both player and team stats
+    # About 4 minutes a season. Change the years and rerun, or do all ten at once.
+    scrape_seasons([2025, 2026])
