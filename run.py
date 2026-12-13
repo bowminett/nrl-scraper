@@ -18,6 +18,20 @@ from config import HOME_TEAM, AWAY_TEAM, ROUND_NUM, ROUND_SLUG, YEAR, HEADLESS, 
 import time
 from scrapers.draw_2026 import *
 import scrapers.draw_2025 as draw_2025
+from scrapers.draw_fetch import fetch_season_draw
+
+
+def _unpack(fixture) -> tuple:
+    """
+    Accept both fixture shapes:
+      hand-typed  (home, away, round, year[, round_slug])
+      fetched     (home, away, round, year, round_slug, match_url)
+    and always return all six fields.
+    """
+    home, away, round_num, year, *extra = fixture
+    round_slug = extra[0] if len(extra) > 0 else None
+    match_url = extra[1] if len(extra) > 1 else None
+    return home, away, round_num, year, round_slug, match_url
 
 
 
@@ -44,11 +58,13 @@ def scrape_player_multiple(fixtures: list):
     scraper = MatchScraper(driver)
     try:
         for i, fixture in enumerate(fixtures):
-            home, away, round_num, year, *slug = fixture
-            round_slug = slug[0] if slug else None
+            home, away, round_num, year, round_slug, match_url = _unpack(fixture)
             print(f"\n[{i+1}/{len(fixtures)}] {home} vs {away} | Round {round_num} {year}")
             try:
-                scraper.scrape(home, away, round_num, year, round_slug=round_slug)
+                scraper.scrape(
+                    home, away, round_num, year,
+                    round_slug=round_slug, match_url=match_url,
+                )
             except Exception as e:
                 print(f"  [ERROR] Skipping — {e}")
             time.sleep(1.5)
@@ -80,11 +96,13 @@ def scrape_team_multiple(fixtures: list):
     scraper = TeamScraper(driver)
     try:
         for i, fixture in enumerate(fixtures):
-            home, away, round_num, year, *slug = fixture
-            round_slug = slug[0] if slug else None
+            home, away, round_num, year, round_slug, match_url = _unpack(fixture)
             print(f"\n[{i+1}/{len(fixtures)}] {home} vs {away} | Round {round_num} {year}")
             try:
-                scraper.scrape(home, away, round_num, year, round_slug=round_slug)
+                scraper.scrape(
+                    home, away, round_num, year,
+                    round_slug=round_slug, match_url=match_url,
+                )
             except Exception as e:
                 print(f"  [ERROR] Skipping — {e}")
             time.sleep(1.5)
@@ -120,15 +138,16 @@ def scrape_all_multiple(fixtures: list):
     team_scraper = TeamScraper(driver)
     try:
         for i, fixture in enumerate(fixtures):
-            home, away, round_num, year, *slug = fixture
-            round_slug = slug[0] if slug else None
+            home, away, round_num, year, round_slug, match_url = _unpack(fixture)
             print(f"\n[{i+1}/{len(fixtures)}] {home} vs {away} | Round {round_num} {year}")
             try:
                 match_scraper.scrape(
-                    home, away, round_num, year, round_slug=round_slug
+                    home, away, round_num, year,
+                    round_slug=round_slug, match_url=match_url,
                 )
                 team_scraper.scrape(
-                    home, away, round_num, year, round_slug=round_slug
+                    home, away, round_num, year,
+                    round_slug=round_slug, match_url=match_url,
                 )
             except Exception as e:
                 print(f"  [ERROR] Skipping — {e}")
@@ -136,6 +155,16 @@ def scrape_all_multiple(fixtures: list):
     finally:
         driver.quit()
     print("\nDone.")
+
+
+# ── Whole seasons, fixtures read from nrl.com ──────────────────────────────
+
+def scrape_seasons(years: list[int]):
+    """Fetch each season's draw from nrl.com, then scrape player + team stats."""
+    for year in years:
+        fixtures = fetch_season_draw(year)
+        print(f"\n=== {year}: {len(fixtures)} played matches ===")
+        scrape_all_multiple(fixtures)
 
 
 # ── Run ───────────────────────────────────────────────────────────────────────
@@ -151,6 +180,9 @@ def scrape_all_multiple(fixtures: list):
 #
 #   scrape_all_single()               one match, both
 #   scrape_all_multiple(ROUND_21)     one round, both
+#
+#   scrape_all_multiple(fetch_season_draw(2019))  one season, fixtures from nrl.com
+#   scrape_seasons(range(2017, 2027))             ten seasons (many hours, see README)
 
 if __name__ == "__main__":
     scrape_all_multiple(draw_2025.FINALS_WEEK_1 + draw_2025.FINALS_WEEK_2 + draw_2025.FINALS_WEEK_3 + draw_2025.GRAND_FINAL)  # full season, both player and team stats

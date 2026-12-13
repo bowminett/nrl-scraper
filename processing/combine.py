@@ -18,8 +18,9 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from config import YEAR, OUTPUT_DIR
 
-# ── Only thing you need to change ────────────────────────────────────────────
-COMBINE_YEAR = 2025
+# ── Default season(s); or pass years on the command line ────────────────────
+#   python processing/combine.py 2017 2018 2019
+COMBINE_YEARS = [2025]
 
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -79,8 +80,15 @@ def combine_season(year: int) -> pd.DataFrame:
 
     master = pd.concat(all_dfs, ignore_index=True)
 
+    # Dedupe on the numeric Player ID when every row has one (two players can
+    # share a name); older CSVs scraped before Player ID existed fall back to name.
+    player_key = (
+        "Player ID"
+        if "Player ID" in master.columns and master["Player ID"].notna().all()
+        else "Player"
+    )
     before = len(master)
-    master = master.drop_duplicates(subset=["Year", "Round", "Team", "Player"])
+    master = master.drop_duplicates(subset=["Year", "Round", "Team", player_key])
     removed = before - len(master)
     if removed:
         print(f"\n  Removed {removed} duplicate rows")
@@ -96,7 +104,12 @@ def combine_season(year: int) -> pd.DataFrame:
     print(f"\n{'='*45}")
     print(f"Player stats saved → {out_path}")
     print(f"  Rows:    {len(master)}")
-    print(f"  Players: {master['Player'].nunique()}")
+    print(f"  Players: {master['Player'].nunique()} names", end="")
+    if "Player ID" in master.columns:
+        print(f", {master['Player ID'].nunique()} IDs"
+              f" ({master['Player ID'].isna().sum()} rows without an ID)")
+    else:
+        print(" (no Player ID column: re-scrape to get IDs)")
     print(f"  Rounds:  {sorted(master['Round'].dropna().astype(int).unique().tolist())}")
     print(f"  Teams:   {len(master['Team'].unique())}")
 
@@ -177,5 +190,7 @@ def combine_team_stats(year: int) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    combine_season(COMBINE_YEAR)
-    combine_team_stats(COMBINE_YEAR)
+    years = [int(y) for y in sys.argv[1:]] or COMBINE_YEARS
+    for year in years:
+        combine_season(year)
+        combine_team_stats(year)

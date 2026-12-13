@@ -6,7 +6,10 @@ import pandas as pd
 def clean_player_stats(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
 
-    meta_cols = ["Team", "Opponent", "Player", "Position"]
+    meta_cols = ["Team", "Opponent", "Player", "Position", "Player URL"]
+    # Whole-number IDs. Int64 (capital I) allows blanks, for rows scraped
+    # before these columns existed.
+    id_cols = ["Player ID", "Match ID"]
 
     # ── Replace dashes with 0 — used for missing stats ────────────────
     # Must happen before any numeric conversion
@@ -62,9 +65,14 @@ def clean_player_stats(df: pd.DataFrame) -> pd.DataFrame:
                 errors="coerce"
             ).fillna(0)
 
+    # ── ID columns → nullable integers (never fill blanks with 0) ─────
+    for col in id_cols:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce").astype("Int64")
+
     # ── Remaining object columns → numeric ────────────────────────────
     for col in df.columns:
-        if col not in meta_cols and df[col].dtype == "object":
+        if col not in meta_cols + id_cols and df[col].dtype == "object":
             df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
 
     return df

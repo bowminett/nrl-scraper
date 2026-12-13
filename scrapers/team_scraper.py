@@ -215,4 +215,4 @@ class TeamScraper:
         filename = f"{home_team.lower().replace(' ', '_')}_v_{away_team.lower().replace(' ', '_')}.csv"
         out_path = out_dir / filename
         df.to_csv(out_path, index=False)
-        print(f"  Saved → {out_path}")
+        print(f"  Saved -> {out_path}")
