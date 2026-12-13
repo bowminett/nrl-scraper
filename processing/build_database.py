@@ -22,7 +22,8 @@ DB_PATH = PROJECT_ROOT / "nrl.db"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 
 # ── Seasons to include in the database ──────────────────────────────────────
-BUILD_YEARS = [2025, 2026]
+# The last ten seasons. Years with no processed CSV are skipped with a warning.
+BUILD_YEARS = list(range(2017, 2027))
 
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -56,7 +57,10 @@ def build_database(years: list[int]):
         df.to_sql("player_stats", conn, if_exists="replace", index=False)
         print("  Loaded to database [OK]")
         print(f"  Seasons: {sorted(df['Year'].unique().tolist())}")
-        print(f"  Players: {df['Player'].nunique()}")
+        print(f"  Players: {df['Player'].nunique()} names")
+        if "Player ID" in df.columns:
+            print(f"  Player IDs: {df['Player ID'].nunique()}"
+                  f" ({df['Player ID'].isna().sum()} rows without an ID)")
         print(f"  Rounds:  {sorted(df['Round'].unique().astype(int).tolist())}")
         print(f"  Teams:   {df['Team'].nunique()}")
 
